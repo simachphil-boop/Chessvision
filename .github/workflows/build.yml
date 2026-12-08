@@ -46,6 +46,7 @@ jobs:
         run: set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Generate verified puzzles (top up bank to 150+)
+        if: github.ref_name == github.event.repository.default_branch
         run: |
           N=$( [ -s app/src/main/assets/puzzles.json ] && grep -c '"id"' app/src/main/assets/puzzles.json || echo 0 )
           if [ "$N" -lt 150 ]; then
