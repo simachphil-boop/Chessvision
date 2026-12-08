@@ -1,0 +1,16 @@
+chess: passed=44 failed=0
+vision cburnett vs refs[merida]: detect=8/8 cells=100.0% occupancy=100.0% color=100.0% orientation=8/8 perfect=8/8  detect 446ms rec 13ms
+vision merida vs refs[cburnett]: detect=8/8 cells=100.0% occupancy=100.0% color=100.0% orientation=8/8 perfect=8/8  detect 360ms rec 8ms
+vision cburnett vs refs[cburnett, merida]: detect=8/8 cells=99.6% occupancy=100.0% color=100.0% orientation=8/8 perfect=6/8  detect 372ms rec 8ms
+vision calibrated merida: 100.0%
+vision: passed=61 failed=0
+engine: Stockfish 19, options=19
+engine: passed=83 failed=0
+TOTAL passed=83 failed=0 in 16099 ms
+BUILD SUCCESSFUL in 1m 40s
+  in archive: stockfish/src/engine.h (4894 bytes)
+  in archive: stockfish/src/engine.cpp (12223 bytes)
+  in archive: stockfish/src/engine.h (4894 bytes)
+  in archive: stockfish/src/engine.cpp (12223 bytes)
+BUILD SUCCESSFUL in 2m 55s
+BUILD SUCCESSFUL in 2m 23s
