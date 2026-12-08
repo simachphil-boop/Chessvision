@@ -22,7 +22,9 @@ import com.chessvision.ai.ui.theme.CV
 import com.chessvision.core.chess.*
 import com.chessvision.core.engine.EngineStrength
 import com.chessvision.core.engine.SearchLimit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,16 +36,22 @@ data class PracticeUi(
     val playerWhite: Boolean = true,
     val thinking: Boolean = false,
     val hint: Move? = null,
+    val autoHint: Boolean = true,
     val savedId: Long? = null,
     val error: String? = null,
     val levelLabel: String = "",
     val v: Int = 0,
-)
+) {
+    val playerTurn: Boolean
+        get() = started && !game.isOver() && game.current.whiteToMove == playerWhite
+}
 
 class PracticeViewModel(private val g: AppGraph) : ViewModel() {
     private val _ui = MutableStateFlow(PracticeUi())
     val ui = _ui.asStateFlow()
     private var engineJob: Job? = null
+    private var hintJob: Job? = null
+    private var resetJob: Job? = null
 
     private fun upd(f: (PracticeUi) -> PracticeUi) { _ui.value = f(_ui.value).let { it.copy(v = it.v + 1) } }
 
@@ -61,17 +69,28 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
     fun start(color: Int) { // 0 white, 1 black, 2 random
         val white = when (color) { 0 -> true; 1 -> false; else -> Math.random() < 0.5 }
         engineJob?.cancel()
-        upd { PracticeUi(started = true, game = Game(), playerWhite = white, levelLabel = levelLabel()) }
-        viewModelScope.launch { runCatching { g.engine.get().newGame() } }
-        if (!white) engineMove()
+        hintJob?.cancel()
+        resetJob?.cancel()
+        upd { PracticeUi(started = true, playerWhite = white, levelLabel = levelLabel(), autoHint = it.autoHint) }
+        resetJob = viewModelScope.launch {
+            try {
+                g.engine.get().newGame()
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: Exception) {
+                // The next search can reopen the engine if startup failed.
+            }
+        }
+        if (white) automaticHint() else engineMove()
     }
 
     fun playerMove(m: Move) {
         val u = _ui.value
-        if (u.thinking || u.game.isOver() || u.game.current.whiteToMove != u.playerWhite) return
+        if (!u.playerTurn) return
         val game = u.game.copy()
         if (!game.play(m)) return
-        upd { it.copy(game = game, hint = null) }
+        hintJob?.cancel()
+        upd { it.copy(game = game, hint = null, error = null) }
         if (!game.isOver()) engineMove() else finish()
     }
 
@@ -80,52 +99,84 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         engineJob = viewModelScope.launch {
             upd { it.copy(thinking = true, error = null) }
             try {
+                resetJob?.join()
                 val (st, ms) = strength()
                 val e = g.engine.get()
                 val game = _ui.value.game
                 delay(250)
                 val r = e.search(Fen.toFen(game.current), limit = SearchLimit(movetimeMs = ms), strength = st)
-                val best = r.bestMove
-                val g2 = _ui.value.game.copy()
-                if (best != null && g2.playUci(best)) upd { it.copy(game = g2, thinking = false) }
-                else upd { it.copy(thinking = false) }
-                if (g2.isOver()) finish()
-            } catch (ex: kotlinx.coroutines.CancellationException) { throw ex
+                ensureActive()
+                val next = game.copy()
+                if (r.bestMove?.let(next::playUci) != true) {
+                    upd { it.copy(thinking = false, error = "Stockfish не вернул допустимый ход") }
+                    return@launch
+                }
+                upd { it.copy(game = next, thinking = false) }
+                if (next.isOver()) finish() else automaticHint()
+            } catch (ex: CancellationException) { throw ex
             } catch (ex: Exception) { upd { it.copy(thinking = false, error = ex.message) } }
         }
     }
 
+    fun retryOpponent() {
+        val u = _ui.value
+        if (u.started && !u.thinking && !u.playerTurn && !u.game.isOver()) engineMove()
+    }
+
+    private fun automaticHint() {
+        if (_ui.value.autoHint) hint()
+    }
+
+    fun setAutoHint(enabled: Boolean) {
+        upd { it.copy(autoHint = enabled, hint = null) }
+        if (enabled) hint() else hintJob?.cancel()
+    }
+
     fun hint() {
         val u = _ui.value
-        if (u.thinking || u.game.isOver()) return
-        viewModelScope.launch {
-            runCatching {
-                val r = g.engine.get().search(Fen.toFen(u.game.current), limit = SearchLimit(depth = 14), strength = EngineStrength())
-                r.bestMove?.let { Move.fromUci(it) }
-            }.getOrNull()?.let { m -> upd { it.copy(hint = m) } }
+        if (!u.playerTurn || hintJob?.isActive == true) return
+        hintJob = viewModelScope.launch {
+            val move = try {
+                resetJob?.join()
+                val result = g.engine.get().search(
+                    Fen.toFen(u.game.current), limit = SearchLimit(depth = 14), strength = EngineStrength(),
+                )
+                result.bestMove?.let(Move::fromUci)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (_: Exception) {
+                null
+            }
+            ensureActive()
+            if (move != null && _ui.value.game === u.game && _ui.value.playerTurn) {
+                upd { it.copy(hint = move) }
+            }
         }
     }
 
     fun undo() {
-        engineJob?.cancel()
         val u = _ui.value
+        if (u.game.size == 0) return
+        engineJob?.cancel()
+        hintJob?.cancel()
         val game = u.game.copy()
         game.resultOverride = null
         // take back until it is the player's turn again (at least one player move)
-        if (game.size == 0) return
         game.undo()
         if (game.current.whiteToMove != u.playerWhite && game.size > 0) game.undo()
         if (game.current.whiteToMove != u.playerWhite) { upd { it.copy(game = game, thinking = false, hint = null, savedId = null) }; engineMove(); return }
-        upd { it.copy(game = game, thinking = false, hint = null, savedId = null) }
+        upd { it.copy(game = game, thinking = false, hint = null, savedId = null, error = null) }
+        automaticHint()
     }
 
     fun resign() {
         val u = _ui.value
         if (u.game.isOver()) return
         engineJob?.cancel()
+        hintJob?.cancel()
         val game = u.game.copy()
         game.resultOverride = if (u.playerWhite) GameResult.BLACK_WINS else GameResult.WHITE_WINS
-        upd { it.copy(game = game, thinking = false) }
+        upd { it.copy(game = game, thinking = false, hint = null, error = null) }
         finish()
     }
 
@@ -142,11 +193,16 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
                 title = "Тренировочная партия · ${u.levelLabel}", white = game.headers["White"]!!, black = game.headers["Black"]!!,
                 result = game.result().pgn, pgn = game.toPgn(), source = "practice",
             ))
-            upd { it.copy(savedId = id) }
+            if (_ui.value.game === game) upd { it.copy(savedId = id) }
         }
     }
 
-    fun newSetup() { engineJob?.cancel(); upd { PracticeUi() } }
+    fun newSetup() {
+        engineJob?.cancel()
+        hintJob?.cancel()
+        resetJob?.cancel()
+        upd { PracticeUi(autoHint = it.autoHint) }
+    }
 }
 
 @Composable
@@ -183,13 +239,18 @@ fun PracticeScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
                     Icon(Icons.Filled.Memory, null, tint = CV.Bad)
                     Spacer(Modifier.width(6.dp))
                     Text(ui.levelLabel, color = CV.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    if (ui.thinking) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CV.Accent); Spacer(Modifier.width(6.dp)); Text("думает…", color = CV.TextDim) }
+                    if (ui.thinking) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CV.Accent)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Ждём ход…", color = CV.TextDim)
+                    } else if (ui.playerTurn) Text("Ваш ход", color = CV.Accent)
+                    else if (!game.isOver()) Text("Ход соперника", color = CV.TextDim)
                 }
                 ChessBoard(
                     game.current, pieceSet, theme, Modifier.fillMaxWidth(), flipped = !ui.playerWhite,
                     lastMove = game.moves.lastOrNull(), showCoordinates = s.showCoordinates,
                     arrows = ui.hint?.let { listOf(BoardArrow(it.from, it.to, CV.Info)) } ?: emptyList(),
-                    movable = if (ui.thinking || game.isOver()) null else ui.playerWhite, onMove = { vm.playerMove(it) },
+                    movable = if (ui.playerTurn) ui.playerWhite else null, onMove = { vm.playerMove(it) },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Person, null, tint = CV.Accent); Spacer(Modifier.width(6.dp))
@@ -197,7 +258,11 @@ fun PracticeScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
                 }
                 val start = game.positions[0]
                 MoveStrip(game.sans, start.fullmoveNumber, start.whiteToMove, game.size, {})
-                ui.error?.let { InfoBanner(it, CV.Bad, Icons.Filled.ErrorOutline) }
+                ui.error?.let {
+                    InfoBanner(it, CV.Bad, Icons.Filled.ErrorOutline)
+                    if (!ui.playerTurn && !game.isOver()) SecondaryButton("Повторить ход соперника") { vm.retryOpponent() }
+                }
+                if (!game.isOver()) SwitchRow("Автоподсказка на вашем ходу", ui.autoHint, vm::setAutoHint)
                 if (game.isOver()) {
                     val r = game.result()
                     val win = (r == GameResult.WHITE_WINS && ui.playerWhite) || (r == GameResult.BLACK_WINS && !ui.playerWhite)
@@ -214,7 +279,7 @@ fun PracticeScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
                     }
                 } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     ToolButton(Icons.Filled.Undo, "Отменить", enabled = game.size > 0 && !ui.thinking) { vm.undo() }
-                    ToolButton(Icons.Filled.Lightbulb, "Подсказка", enabled = !ui.thinking) { vm.hint() }
+                    ToolButton(Icons.Filled.Lightbulb, "Подсказка", enabled = ui.playerTurn) { vm.hint() }
                     ToolButton(Icons.Filled.Flag, "Сдаться", tint = CV.Bad) { vm.resign() }
                     ToolButton(Icons.Filled.Replay, "Заново") { vm.newSetup() }
                 }

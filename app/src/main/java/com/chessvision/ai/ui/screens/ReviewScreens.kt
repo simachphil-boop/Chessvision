@@ -40,10 +40,14 @@ import com.chessvision.ai.ui.theme.CV
 import com.chessvision.core.chess.*
 import com.chessvision.core.engine.GameReviewer
 import com.chessvision.core.engine.MoveClass
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URI
 
 // ------------------------------------------------------------------ list
 
@@ -56,43 +60,72 @@ fun ReviewListScreen(g: AppGraph, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     var importMsg by remember { mutableStateOf<String?>(null) }
 
     suspend fun importText(text: String): String? {
-        val parts = Pgn.splitGames(text)
-        var ok = 0; var lastId = 0L; var err: String? = null
-        for (p in parts) {
+        val parts = withContext(Dispatchers.Default) { Pgn.splitGames(text.removePrefix("\uFEFF")) }
+        var imported = 0
+        var unfinishedLichess = 0
+        var lastId = 0L
+        var error: String? = null
+        for (part in parts) {
             try {
-                val game = Pgn.parse(p)
+                val game = withContext(Dispatchers.Default) { Pgn.parse(part) }
+                val result = game.result()
+                val lichess = game.headers["Site"]?.let { site ->
+                    runCatching { URI(site).host?.equals("lichess.org", ignoreCase = true) }.getOrNull()
+                } == true
+                if (lichess && result == GameResult.ONGOING) {
+                    unfinishedLichess++
+                    continue
+                }
                 if (game.size == 0) continue
                 lastId = g.db.games().insert(GameEntity(
-                    title = game.headers["Event"]?.takeIf { it != "?" } ?: "Импорт PGN",
-                    white = game.headers["White"] ?: "Белые", black = game.headers["Black"] ?: "Чёрные",
-                    result = game.result().pgn, pgn = game.toPgn(), source = "import",
+                    title = game.headers["Event"]?.takeIf { it.isNotBlank() && it != "?" }
+                        ?: if (lichess) "Партия Lichess" else "Импорт PGN",
+                    white = game.headers["White"] ?: "Белые",
+                    black = game.headers["Black"] ?: "Чёрные",
+                    result = result.pgn,
+                    pgn = game.toPgn(),
+                    source = if (lichess) "lichess" else "import",
                 ))
-                ok++
-            } catch (e: Exception) { err = e.message }
+                imported++
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Не удалось импортировать одну из партий"
+            }
         }
-        if (ok == 1) onOpen(lastId)
-        return if (ok == 0) (err ?: "Партии не найдены") else { importMsg = "Импортировано партий: $ok"; null }
+        val unfinishedMessage = unfinishedLichess.takeIf { it > 0 }?.let {
+            "Пропущено незавершённых партий Lichess: $it. Экспортируй PGN после окончания партии."
+        }
+        if (imported == 0) return listOfNotNull(unfinishedMessage, error)
+            .joinToString(" ").ifBlank { "Партии не найдены" }
+        importMsg = listOfNotNull("Импортировано партий: $imported", unfinishedMessage, error).joinToString("\n")
+        if (imported == 1 && unfinishedMessage == null && error == null) onOpen(lastId)
+        return null
     }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
-            val text = runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
+            val text = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()
+            }
             importMsg = if (text == null) "Не удалось прочитать файл" else importText(text) ?: importMsg
         }
     }
 
+    val openPgn = { filePicker.launch(arrayOf("application/x-chess-pgn", "text/*", "application/octet-stream")) }
+
     ScreenScaffold("Разбор партий", onBack, actions = {
-        IconButton(onClick = { filePicker.launch(arrayOf("application/x-chess-pgn", "text/*", "application/octet-stream")) }) { Icon(Icons.Filled.FileOpen, "Открыть PGN", tint = CV.Text) }
+        IconButton(onClick = openPgn) { Icon(Icons.Filled.FileOpen, "Открыть PGN", tint = CV.Text) }
         IconButton(onClick = { showImport = true }) { Icon(Icons.Filled.ContentPaste, "Вставить PGN", tint = CV.Text) }
     }) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             importMsg?.let { InfoBanner(it, CV.Accent) }
             if (games.isEmpty()) Panel {
                 Text("Пока нет партий", style = MaterialTheme.typography.titleMedium, color = CV.Text)
-                Text("Сыграй с движком в режиме Practice, вставь PGN или открой .pgn-файл (например, экспорт своих партий с lichess или chess.com).",
+                Text("На странице завершённой партии Lichess открой «Поделиться и экспортировать» и скачай PGN. Открой файл здесь или вставь его текст. Разбор работает офлайн.",
                     color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
-                PrimaryButton("Вставить PGN", Modifier.fillMaxWidth(), Icons.Filled.ContentPaste) { showImport = true }
+                PrimaryButton("Открыть файл PGN", Modifier.fillMaxWidth(), Icons.Filled.FileOpen, onClick = openPgn)
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(games, key = { it.id }) { gm ->
