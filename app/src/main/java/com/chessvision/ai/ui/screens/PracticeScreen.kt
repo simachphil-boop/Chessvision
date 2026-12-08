@@ -37,6 +37,8 @@ data class PracticeUi(
     val thinking: Boolean = false,
     val hint: Move? = null,
     val autoHint: Boolean = true,
+    val secondHint: Boolean = true,
+    val hintThinking: Boolean = false,
     val savedId: Long? = null,
     val error: String? = null,
     val levelLabel: String = "",
@@ -71,7 +73,8 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         engineJob?.cancel()
         hintJob?.cancel()
         resetJob?.cancel()
-        upd { PracticeUi(started = true, playerWhite = white, levelLabel = levelLabel(), autoHint = it.autoHint) }
+        upd { PracticeUi(started = true, playerWhite = white, levelLabel = levelLabel(),
+            autoHint = it.autoHint, secondHint = it.secondHint) }
         resetJob = viewModelScope.launch {
             try {
                 g.engine.get().newGame()
@@ -90,7 +93,7 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         val game = u.game.copy()
         if (!game.play(m)) return
         hintJob?.cancel()
-        upd { it.copy(game = game, hint = null, error = null) }
+        upd { it.copy(game = game, hint = null, hintThinking = false, error = null) }
         if (!game.isOver()) engineMove() else finish()
     }
 
@@ -128,28 +131,41 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
     }
 
     fun setAutoHint(enabled: Boolean) {
-        upd { it.copy(autoHint = enabled, hint = null) }
+        upd { it.copy(autoHint = enabled, hint = null, hintThinking = false) }
         if (enabled) hint() else hintJob?.cancel()
+    }
+
+    fun setSecondHint(enabled: Boolean) {
+        hintJob?.cancel()
+        upd { it.copy(secondHint = enabled, hint = null, hintThinking = false) }
+        automaticHint()
     }
 
     fun hint() {
         val u = _ui.value
         if (!u.playerTurn || hintJob?.isActive == true) return
+        upd { it.copy(hint = null, hintThinking = true) }
         hintJob = viewModelScope.launch {
             val move = try {
                 resetJob?.join()
                 val result = g.engine.get().search(
-                    Fen.toFen(u.game.current), limit = SearchLimit(depth = 14), strength = EngineStrength(),
+                    Fen.toFen(u.game.current),
+                    limit = SearchLimit(depth = 14, movetimeMs = 1800),
+                    multiPv = if (u.secondHint) 2 else 1,
+                    strength = EngineStrength(),
                 )
-                result.bestMove?.let(Move::fromUci)
+                if (u.secondHint) {
+                    result.lines.firstOrNull { it.multipv == 2 }?.pv?.firstOrNull()?.let(Move::fromUci)
+                        ?: u.game.current.legalMoves().singleOrNull()
+                } else result.bestMove?.let(Move::fromUci)
             } catch (ex: CancellationException) {
                 throw ex
             } catch (_: Exception) {
                 null
             }
             ensureActive()
-            if (move != null && _ui.value.game === u.game && _ui.value.playerTurn) {
-                upd { it.copy(hint = move) }
+            if (_ui.value.game === u.game && _ui.value.playerTurn) {
+                upd { it.copy(hint = move, hintThinking = false) }
             }
         }
     }
@@ -164,8 +180,8 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         // take back until it is the player's turn again (at least one player move)
         game.undo()
         if (game.current.whiteToMove != u.playerWhite && game.size > 0) game.undo()
-        if (game.current.whiteToMove != u.playerWhite) { upd { it.copy(game = game, thinking = false, hint = null, savedId = null) }; engineMove(); return }
-        upd { it.copy(game = game, thinking = false, hint = null, savedId = null, error = null) }
+        if (game.current.whiteToMove != u.playerWhite) { upd { it.copy(game = game, thinking = false, hint = null, hintThinking = false, savedId = null) }; engineMove(); return }
+        upd { it.copy(game = game, thinking = false, hint = null, hintThinking = false, savedId = null, error = null) }
         automaticHint()
     }
 
@@ -176,7 +192,7 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         hintJob?.cancel()
         val game = u.game.copy()
         game.resultOverride = if (u.playerWhite) GameResult.BLACK_WINS else GameResult.WHITE_WINS
-        upd { it.copy(game = game, thinking = false, hint = null, error = null) }
+        upd { it.copy(game = game, thinking = false, hint = null, hintThinking = false, error = null) }
         finish()
     }
 
@@ -201,7 +217,7 @@ class PracticeViewModel(private val g: AppGraph) : ViewModel() {
         engineJob?.cancel()
         hintJob?.cancel()
         resetJob?.cancel()
-        upd { PracticeUi(autoHint = it.autoHint) }
+        upd { PracticeUi(autoHint = it.autoHint, secondHint = it.secondHint) }
     }
 }
 
@@ -262,7 +278,11 @@ fun PracticeScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
                     InfoBanner(it, CV.Bad, Icons.Filled.ErrorOutline)
                     if (!ui.playerTurn && !game.isOver()) SecondaryButton("Повторить ход соперника") { vm.retryOpponent() }
                 }
-                if (!game.isOver()) SwitchRow("Автоподсказка на вашем ходу", ui.autoHint, vm::setAutoHint)
+                if (!game.isOver()) {
+                    SwitchRow("Автоподсказка на вашем ходу", ui.autoHint, vm::setAutoHint)
+                    SwitchRow("Показывать второй вариант", ui.secondHint, vm::setSecondHint)
+                    if (ui.hintThinking) Text("Stockfish сравнивает ходы…", color = CV.TextDim)
+                }
                 if (game.isOver()) {
                     val r = game.result()
                     val win = (r == GameResult.WHITE_WINS && ui.playerWhite) || (r == GameResult.BLACK_WINS && !ui.playerWhite)
@@ -279,7 +299,7 @@ fun PracticeScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
                     }
                 } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     ToolButton(Icons.Filled.Undo, "Отменить", enabled = game.size > 0 && !ui.thinking) { vm.undo() }
-                    ToolButton(Icons.Filled.Lightbulb, "Подсказка", enabled = ui.playerTurn) { vm.hint() }
+                    ToolButton(Icons.Filled.Lightbulb, "Подсказка", enabled = ui.playerTurn && !ui.hintThinking) { vm.hint() }
                     ToolButton(Icons.Filled.Flag, "Сдаться", tint = CV.Bad) { vm.resign() }
                     ToolButton(Icons.Filled.Replay, "Заново") { vm.newSetup() }
                 }
