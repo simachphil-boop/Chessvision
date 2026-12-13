@@ -38,6 +38,7 @@ val MODES = listOf(
     ModeItem("puzzles", "Puzzles", "Тактические задачи", Icons.Filled.Extension, CV.Warn),
     ModeItem("reviews", "Game Review", "Разбор партий", Icons.Filled.Insights, Color(0xFFF2A54E)),
     ModeItem("practice", "Practice", "Игра против Stockfish", Icons.Filled.SportsEsports, CV.Bad),
+    ModeItem("openings", "Дебюты и гамбиты", "Тренировка и свободный разбор Unreal", Icons.Filled.MenuBook, CV.Accent),
 )
 
 @Composable

@@ -1,6 +1,9 @@
 package com.chessvision.core
 
 import com.chessvision.core.chess.*
+import com.chessvision.core.engine.Score
+import com.chessvision.core.engine.openingFallback
+import kotlinx.coroutines.runBlocking
 
 object T {
     var passed = 0
@@ -22,7 +25,27 @@ object ChessTests {
         return n
     }
 
+    private fun openingFallbackTests() = runBlocking {
+        val start = Position.start()
+        val choices = openingFallback(start)
+        T.eq("3 distinct suggestions", 3, choices.map { it.first }.distinct().size)
+        T.check("legal suggestions", choices.all { start.isLegal(it.first) })
+        for ((moves, mate) in listOf(
+            "f3 e5 g4" to "d8h4",
+            "e4 e5 Bc4 Nc6 Qh5 Nf6" to "h5f7"
+        )) {
+            val game = Game()
+            moves.split(' ').forEach { game.playSan(it) }
+            val pos = game.current
+            val (move, score) = openingFallback(pos).first()
+            T.eq("mate in one", mate, move.uci())
+            T.eq("mate score white POV", pos.sideSign * Score.MATED, score.sortKey())
+            T.check("no suggestions at checkmate", openingFallback(pos.play(move)).isEmpty())
+        }
+    }
+
     fun run() {
+        openingFallbackTests()
         // Standard perft suite (chessprogramming.org)
         T.eq("perft start d4", 197281L, perft(Position.start(), 4))
         T.eq("perft kiwipete d3", 97862L, perft(Fen.parse("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"), 3))

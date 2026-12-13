@@ -9,8 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -54,6 +56,11 @@ private fun displayCol(sq: Int, flipped: Boolean) = if (!flipped) Squares.file(s
 private fun displayRow(sq: Int, flipped: Boolean) = if (!flipped) 7 - Squares.rank(sq) else Squares.rank(sq)
 private fun squareAt(col: Int, row: Int, flipped: Boolean) = if (!flipped) Squares.of(col, 7 - row) else Squares.of(7 - col, row)
 
+private class Drop(val from: Int, val to: Int?, val center: Offset, val lift: Float)
+private class PieceMotion(val square: Int, val start: Offset, val lift: Float = 0f) {
+    val progress = Animatable(0f)
+}
+
 @Composable
 fun ChessBoard(
     position: Position,
@@ -72,30 +79,15 @@ fun ChessBoard(
     onSquareTap: ((Int) -> Unit)? = null,
     animate: Boolean = true,
 ) {
-    var selected by remember { mutableStateOf<Int?>(null) }
-    var dragFrom by remember { mutableStateOf<Int?>(null) }
+    var selected by remember(position, movable) { mutableStateOf<Int?>(null) }
+    var dragFrom by remember(position, movable, flipped) { mutableStateOf<Int?>(null) }
     var dragPos by remember { mutableStateOf(Offset.Zero) }
-    var promotion by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    val anim = remember { Animatable(1f) }
-    var animMove by remember { mutableStateOf<Move?>(null) }
-    var prevPosition by remember { mutableStateOf(position) }
-    var suppressAnim by remember { mutableStateOf(false) }
-
-    LaunchedEffect(position) {
-        selected = null; promotion = null
-        val lm = lastMove
-        val wasDragged = suppressAnim
-        suppressAnim = false
-        if (animate && lm != null && prevPosition != position && !wasDragged &&
-            prevPosition[lm.from] != 0 && position[lm.to] != 0 && position[lm.from] == 0
-        ) {
-            animMove = lm
-            anim.snapTo(0f)
-            anim.animateTo(1f, tween(180, easing = FastOutSlowInEasing))
-        }
-        animMove = null
-        prevPosition = position
-    }
+    val lift by animateFloatAsState(if (dragFrom != null) 1f else 0f, tween(85), label = "piece lift")
+    var promotion by remember(position, movable) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var release by remember(flipped) { mutableStateOf<Drop?>(null) }
+    var previous by remember { mutableStateOf(position) }
+    val moveCallback by rememberUpdatedState(onMove)
+    val tapCallback by rememberUpdatedState(onSquareTap)
 
     val legalTargets = remember(position, selected) {
         val s = selected ?: return@remember emptySet<Int>()
@@ -109,12 +101,20 @@ fun ChessBoard(
     }
 
     fun tryMove(from: Int, to: Int): Boolean {
-        if (from == to) return false
-        if (position.legalMoves().none { it.from == from && it.to == to }) return false
-        if (position.isPromotion(from, to)) { promotion = from to to; return true }
-        position.findMove(from, to)?.let { onMove(it) }
-        selected = null
+        val move = position.findMove(from, to) ?: return false
+        if (move.promotion != 0) promotion = from to to
+        else {
+            selected = null
+            moveCallback(move)
+        }
         return true
+    }
+
+    fun tap(sq: Int) {
+        tapCallback?.let { it(sq); return }
+        val sel = selected
+        if (sel != null && tryMove(sel, sq)) return
+        selected = if (canMove(sq) && sel != sq) sq else null
     }
 
     var sizePx by remember { mutableFloatStateOf(0f) }
@@ -122,43 +122,92 @@ fun ChessBoard(
         val cell = (if (sizePx > 0f) sizePx else 8f) / 8f
         val cellPx = cell.roundToInt().coerceAtLeast(8)
 
+        fun hit(point: Offset): Int? {
+            if (point.x < 0f || point.y < 0f || point.x >= cell * 8 || point.y >= cell * 8) return null
+            return squareAt((point.x / cell).toInt(), (point.y / cell).toInt(), flipped)
+        }
+        fun center(sq: Int) = Offset((displayCol(sq, flipped) + .5f) * cell, (displayRow(sq, flipped) + .5f) * cell)
+        val liftedSize = (cellPx * 1.22f).roundToInt()
+        fun liftedCenter(point: Offset, amount: Float): Offset {
+            // Keep the lifted piece visible when the finger reaches the first rank.
+            val margin = minOf((cellPx + (liftedSize - cellPx) * amount) / 2f, cell * 4)
+            return Offset(point.x.coerceIn(margin, 8 * cell - margin),
+                (point.y - cell * .38f * amount).coerceIn(margin, 8 * cell - margin))
+        }
+
+        // Derive the landing square from the position actually accepted by the screen.
+        // A legal move can still be rejected by a puzzle or a training line.
+        val motion = remember(position, release, flipped, cell, animate) {
+            val drop = release
+            val move = lastMove
+            when {
+                !animate -> null
+                drop != null && position == previous -> PieceMotion(drop.from, drop.center, drop.lift)
+                move != null && position != previous && previous[move.from] != 0 &&
+                    position[move.from] == 0 && position[move.to] != 0 -> {
+                    if (drop != null && drop.from == move.from && drop.to == move.to)
+                        PieceMotion(move.to, drop.center, drop.lift)
+                    else PieceMotion(move.to, center(move.from))
+                }
+                else -> null
+            }
+        }
+        SideEffect { previous = position }
+        LaunchedEffect(motion, release) {
+            if (motion != null) {
+                motion.progress.animateTo(1f, tween(if (motion.lift > 0) 135 else 180, easing = FastOutSlowInEasing))
+            }
+            release = null
+        }
+
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(position, flipped, movable, onSquareTap != null, cell) {
-                    detectTapGestures { off ->
-                        val col = (off.x / cell).toInt().coerceIn(0, 7)
-                        val row = (off.y / cell).toInt().coerceIn(0, 7)
-                        val sq = squareAt(col, row, flipped)
-                        if (onSquareTap != null) { onSquareTap(sq); return@detectTapGestures }
-                        if (promotion != null) return@detectTapGestures
-                        val sel = selected
-                        when {
-                            sel != null && sel != sq && tryMove(sel, sq) -> {}
-                            canMove(sq) -> selected = if (sel == sq) null else sq
-                            else -> selected = null
+                .pointerInput(position, flipped, movable, onSquareTap != null, cell, promotion) {
+                    if (promotion != null || (movable == null && onSquareTap == null)) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val from = hit(down.position) ?: return@awaitEachGesture
+                        if (onSquareTap != null || !canMove(from)) {
+                            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                            up.consume()
+                            hit(up.position)?.let { tap(it) }
+                            return@awaitEachGesture
+                        }
+
+                        // Track the original pointer from touch-down, even if a quick
+                        // swipe crosses into another square before passing touch slop.
+                        down.consume()
+                        release = null
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (change.isConsumed) break
+                                change.consume()
+                                val point = change.position
+                                if (dragFrom == null && (point - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                    dragFrom = from
+                                    selected = from
+                                }
+                                if (dragFrom != null) dragPos = point
+                                if (!change.pressed) {
+                                    if (dragFrom == null) tap(from)
+                                    else {
+                                        val to = hit(point)
+                                        release = Drop(from, to, liftedCenter(point, lift), lift)
+                                        if (to != null) tryMove(from, to)
+                                    }
+                                    dragFrom = null
+                                    break
+                                }
+                            }
+                        } finally {
+                            if (dragFrom != null) {
+                                release = Drop(from, null, liftedCenter(dragPos, lift), lift)
+                                dragFrom = null
+                            }
                         }
                     }
-                }
-                .pointerInput(position, flipped, movable, onSquareTap != null, cell) {
-                    if (onSquareTap != null) return@pointerInput
-                    detectDragGestures(
-                        onDragStart = { off ->
-                            val sq = squareAt((off.x / cell).toInt().coerceIn(0, 7), (off.y / cell).toInt().coerceIn(0, 7), flipped)
-                            if (canMove(sq) && promotion == null) { dragFrom = sq; selected = sq; dragPos = off }
-                        },
-                        onDrag = { change, amount -> if (dragFrom != null) { change.consume(); dragPos += amount } },
-                        onDragEnd = {
-                            val from = dragFrom
-                            if (from != null) {
-                                suppressAnim = true
-                                val col = (dragPos.x / cell).toInt(); val row = (dragPos.y / cell).toInt()
-                                if (col in 0..7 && row in 0..7) tryMove(from, squareAt(col, row, flipped))
-                            }
-                            dragFrom = null
-                        },
-                        onDragCancel = { dragFrom = null },
-                    )
                 }
         ) {
             // squares
@@ -193,16 +242,16 @@ fun ChessBoard(
                 }
             }
             // pieces
-            val am = animMove
+            val dragging = dragFrom
+            val moving = motion?.takeIf { it.progress.value < 1f }
+            if (dragging != null) hit(dragPos)?.let { sq ->
+                val color = if (sq in legalTargets) Color(0xAA3DDC84) else Color(0x66FFFFFF)
+                drawRect(color, tl(sq), Size(cell, cell), style = Stroke(cell * .055f))
+            }
             for (sq in 0 until 64) {
                 val p = position[sq]
-                if (p == 0) continue
-                if (sq == dragFrom) continue
-                var o = tl(sq)
-                if (am != null && sq == am.to) {
-                    val a = tl(am.from)
-                    o = Offset(a.x + (o.x - a.x) * anim.value, a.y + (o.y - a.y) * anim.value)
-                }
+                if (p == 0 || sq == dragging || sq == moving?.square) continue
+                val o = tl(sq)
                 drawImage(pieceSet.bitmap(p, cellPx).asImageBitmap(), dstOffset = IntOffset(o.x.roundToInt(), o.y.roundToInt()), dstSize = IntSize(cellPx, cellPx))
             }
             // legal targets
@@ -213,15 +262,18 @@ fun ChessBoard(
             }
             // arrows
             for (a in arrows) drawArrow(a, tl(a.from) + Offset(cell / 2, cell / 2), tl(a.to) + Offset(cell / 2, cell / 2), cell)
-            // dragged piece on top
-            dragFrom?.let { sq ->
-                val p = position[sq]
-                if (p != 0) {
-                    val s = (cellPx * 1.25f).roundToInt()
-                    drawImage(pieceSet.bitmap(p, s).asImageBitmap(),
-                        dstOffset = IntOffset((dragPos.x - s / 2f).roundToInt(), (dragPos.y - s * 0.8f).roundToInt()), dstSize = IntSize(s, s))
-                }
+            // Scale one cached bitmap instead of rasterising the SVG on every frame.
+            fun movingPiece(sq: Int, at: Offset, lift: Float) {
+                val s = (cellPx + (liftedSize - cellPx) * lift).roundToInt()
+                if (lift > 0) drawCircle(Color.Black.copy(alpha = .18f * lift), s * .37f, at + Offset(0f, s * .14f))
+                drawImage(pieceSet.bitmap(position[sq], if (lift > 0) liftedSize else cellPx).asImageBitmap(),
+                    dstOffset = IntOffset((at.x - s / 2f).roundToInt(), (at.y - s / 2f).roundToInt()), dstSize = IntSize(s, s))
             }
+            if (moving != null && moving.square != dragging) {
+                val t = moving.progress.value
+                movingPiece(moving.square, lerp(moving.start, center(moving.square), t), moving.lift * (1f - t))
+            }
+            if (dragging != null) movingPiece(dragging, liftedCenter(dragPos, lift), lift)
         }
 
         // promotion picker

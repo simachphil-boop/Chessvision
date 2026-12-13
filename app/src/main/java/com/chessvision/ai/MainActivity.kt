@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
                     composable("screenshot") {
                         ScreenshotScreen(g, onBack = { nav.popBackStack() }, onAnalyze = { nav.navigate("analysis") { popUpTo("screenshot") { inclusive = true } } })
                     }
+                    composable("openings") { OpeningsScreen(g, onBack = { nav.popBackStack() }) }
                     composable("training") { TrainingScreen(g, onBack = { nav.popBackStack() }) }
                     composable("puzzles") { PuzzleScreen(g, onBack = { nav.popBackStack() }) }
                     composable("reviews") { ReviewListScreen(g, onBack = { nav.popBackStack() }, onOpen = { id -> nav.navigate("review/$id") }) }

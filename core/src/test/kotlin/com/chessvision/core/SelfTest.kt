@@ -11,6 +11,7 @@ object SelfTest {
     fun main(args: Array<String>) {
         val t0 = System.currentTimeMillis()
         ChessTests.run()
+        OpeningTests.run()
         println("chess: passed=${T.passed} failed=${T.failed}")
         runCatching { VisionTests.run() }.onFailure { T.failed++; println("FAIL: vision crashed: $it"); it.printStackTrace() }
         println("vision: passed=${T.passed} failed=${T.failed}")

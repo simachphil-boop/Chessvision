@@ -5,6 +5,7 @@ import android.util.Log
 import com.chessvision.ai.data.SettingsStore
 import com.chessvision.core.engine.EngineException
 import com.chessvision.core.engine.UciEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,12 @@ class EngineManager(private val context: Context, private val settings: Settings
         try {
             e.start(threads = s.threads, hashMb = s.hashMb)
         } catch (ex: Exception) {
+            // A new board position can cancel analysis during the initial UCI handshake.
+            e.close()
+            if (ex is CancellationException) {
+                _status.value = EngineStatus.Idle
+                throw ex
+            }
             Log.e("EngineManager", "start failed", ex)
             _status.value = EngineStatus.Failed(ex.message ?: "Не удалось запустить Stockfish")
             throw (ex as? EngineException) ?: EngineException(ex.message ?: "start failed", ex)
