@@ -1,0 +1,300 @@
+  in archive: stockfish/src/misc.cpp (17371 bytes)
+  in archive: stockfish/src/ucioption.cpp (6326 bytes)
+  in archive: stockfish/src/movepick.h (2794 bytes)
+  in archive: stockfish/src/benchmark.cpp (27174 bytes)
+  in archive: stockfish/src/search.cpp (94212 bytes)
+  in archive: stockfish/src/tune.cpp (3512 bytes)
+  in archive: stockfish/src/attacks.h (11668 bytes)
+  in archive: stockfish/src/universal/patch_x86_slice.sh (2754 bytes)
+  in archive: stockfish/src/universal/entry_arm64.cpp (2202 bytes)
+  in archive: stockfish/src/universal/nnue_embed.cpp (2838 bytes)
+  in archive: stockfish/src/universal/rewrite_asm_sections.awk (2731 bytes)
+  in archive: stockfish/src/universal/entry_riscv64.cpp (3158 bytes)
+  in archive: stockfish/src/universal/entry_x86.cpp (6925 bytes)
+  in archive: stockfish/src/numa.h (63050 bytes)
+  in archive: stockfish/src/shm_unix.h (20190 bytes)
+  in archive: stockfish/src/shm.h (20148 bytes)
+  in archive: stockfish/src/position.cpp (58345 bytes)
+  in archive: stockfish/src/score.h (1605 bytes)
+  in archive: stockfish/src/tune.h (6712 bytes)
+  in archive: stockfish/README.md (7772 bytes)
+  in archive: stockfish/scripts/check_universal_macos.sh (1767 bytes)
+  in archive: stockfish/scripts/check_universal_arm.sh (1870 bytes)
+  in archive: stockfish/scripts/check_universal_riscv.sh (2078 bytes)
+  in archive: stockfish/scripts/net.sh (2419 bytes)
+  in archive: stockfish/scripts/check_universal.sh (2357 bytes)
+  in archive: stockfish/scripts/get_native_properties.sh (8958 bytes)
+  in archive: stockfish/CONTRIBUTING.md (3766 bytes)
+  in archive: stockfish/Copying.txt (35149 bytes)
+  in archive: stockfish/CITATION.cff (704 bytes)
+Stockfish for arm64-v8a: stockfish-android-arm64-universal (96 MB) -> /home/runner/work/Chessvision/Chessvision/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+Downloading https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-armv7-neon.tar.gz
+  in archive: stockfish/Top CPU Contributors.txt (25405 bytes)
+  in archive: stockfish/AUTHORS (6922 bytes)
+  in archive: stockfish/wiki/Governance-and-responsibilities.md (4188 bytes)
+  in archive: stockfish/wiki/Regression-Tests.md (313551 bytes)
+  in archive: stockfish/wiki/Home.md (2330 bytes)
+  in archive: stockfish/wiki/Developers.md (9700 bytes)
+  in archive: stockfish/wiki/Advanced-topics.md (12185 bytes)
+  in archive: stockfish/wiki/Download-and-usage.md (11286 bytes)
+  in archive: stockfish/wiki/_Footer.md (84 bytes)
+  in archive: stockfish/wiki/Terminology.md (5260 bytes)
+  in archive: stockfish/wiki/Useful-data.md (36838 bytes)
+  in archive: stockfish/wiki/UCI-Protocol-and-Stockfish-Commands.md (41312 bytes)
+  in archive: stockfish/wiki/Stockfish-FAQ.md (16634 bytes)
+  in archive: stockfish/wiki/Compiling-from-source.md (31478 bytes)
+  in archive: stockfish/src/main.cpp (1602 bytes)
+  in archive: stockfish/src/memory.cpp (7669 bytes)
+  in archive: stockfish/src/bitboard.h (8626 bytes)
+  in archive: stockfish/src/thread.cpp (16274 bytes)
+  in archive: stockfish/src/benchmark.h (1345 bytes)
+  in archive: stockfish/src/perft.h (1994 bytes)
+  in archive: stockfish/src/incbin/incbin.h (16036 bytes)
+  in archive: stockfish/src/incbin/UNLICENCE (1292 bytes)
+  in archive: stockfish/src/uci.cpp (22760 bytes)
+  in archive: stockfish/src/thread_native.h (5080 bytes)
+  in archive: stockfish/src/position.h (14842 bytes)
+  in archive: stockfish/src/movegen.cpp (9759 bytes)
+  in archive: stockfish/src/Makefile (46710 bytes)
+  in archive: stockfish/src/bitboard.cpp (1409 bytes)
+  in archive: stockfish/src/engine.h (4894 bytes)
+  in archive: stockfish/src/engine.cpp (12223 bytes)
+  in archive: stockfish/src/types.h (16233 bytes)
+  in archive: stockfish/src/misc.h (18048 bytes)
+  in archive: stockfish/src/memory.h (13202 bytes)
+  in archive: stockfish/src/evaluate.cpp (3844 bytes)
+  in archive: stockfish/src/history.h (9247 bytes)
+  in archive: stockfish/src/nnue/nnue_feature_transformer.h (17977 bytes)
+  in archive: stockfish/src/nnue/network.cpp (12385 bytes)
+  in archive: stockfish/src/nnue/nnue_architecture.h (7309 bytes)
+  in archive: stockfish/src/nnue/layers/clipped_relu.h (7033 bytes)
+  in archive: stockfish/src/nnue/layers/affine_transform.h (16937 bytes)
+  in archive: stockfish/src/nnue/layers/affine_transform_sparse_input.h (18056 bytes)
+  in archive: stockfish/src/nnue/layers/sqr_clipped_relu.h (11029 bytes)
+  in archive: stockfish/src/nnue/network.h (3836 bytes)
+  in archive: stockfish/src/nnue/simd.h (18476 bytes)
+  in archive: stockfish/src/nnue/nnue_misc.h (2011 bytes)
+  in archive: stockfish/src/nnue/nnue_accumulator.h (5476 bytes)
+  in archive: stockfish/src/nnue/nnue_misc.cpp (3115 bytes)
+  in archive: stockfish/src/nnue/nnz_helper.h (5760 bytes)
+  in archive: stockfish/src/nnue/nnue_accumulator.cpp (38316 bytes)
+  in archive: stockfish/src/nnue/features/half_ka_v2_hm.h (5604 bytes)
+  in archive: stockfish/src/nnue/features/half_ka_v2_hm.cpp (4799 bytes)
+  in archive: stockfish/src/nnue/features/full_threats.cpp (12348 bytes)
+  in archive: stockfish/src/nnue/features/pp_3wide.cpp (10602 bytes)
+  in archive: stockfish/src/nnue/features/pp_3wide.h (3153 bytes)
+  in archive: stockfish/src/nnue/features/full_threats.h (4424 bytes)
+  in archive: stockfish/src/nnue/nnue_common.h (10557 bytes)
+  in archive: stockfish/src/timeman.cpp (5507 bytes)
+  in archive: stockfish/src/uci.h (2571 bytes)
+  in archive: stockfish/src/tt.cpp (10528 bytes)
+  in archive: stockfish/src/tt.h (3824 bytes)
+  in archive: stockfish/src/evaluate.h (1767 bytes)
+  in archive: stockfish/src/movegen.h (2130 bytes)
+  in archive: stockfish/src/attacks.cpp (6182 bytes)
+  in archive: stockfish/src/score.cpp (1414 bytes)
+  in archive: stockfish/src/search.h (14636 bytes)
+  in archive: stockfish/src/timeman.h (2106 bytes)
+  in archive: stockfish/src/syzygy/tbprobe.h (2640 bytes)
+  in archive: stockfish/src/syzygy/tbprobe.cpp (70928 bytes)
+  in archive: stockfish/src/movepick.cpp (11713 bytes)
+  in archive: stockfish/src/ucioption.h (3179 bytes)
+  in archive: stockfish/src/thread.h (6185 bytes)
+  in archive: stockfish/src/misc.cpp (17371 bytes)
+  in archive: stockfish/src/ucioption.cpp (6326 bytes)
+  in archive: stockfish/src/movepick.h (2794 bytes)
+  in archive: stockfish/src/benchmark.cpp (27174 bytes)
+  in archive: stockfish/src/search.cpp (94212 bytes)
+  in archive: stockfish/src/tune.cpp (3512 bytes)
+  in archive: stockfish/src/attacks.h (11668 bytes)
+  in archive: stockfish/src/universal/patch_x86_slice.sh (2754 bytes)
+  in archive: stockfish/src/universal/entry_arm64.cpp (2202 bytes)
+  in archive: stockfish/src/universal/nnue_embed.cpp (2838 bytes)
+  in archive: stockfish/src/universal/rewrite_asm_sections.awk (2731 bytes)
+  in archive: stockfish/src/universal/entry_riscv64.cpp (3158 bytes)
+  in archive: stockfish/src/universal/entry_x86.cpp (6925 bytes)
+  in archive: stockfish/src/numa.h (63050 bytes)
+  in archive: stockfish/src/shm_unix.h (20190 bytes)
+  in archive: stockfish/src/shm.h (20148 bytes)
+  in archive: stockfish/src/position.cpp (58345 bytes)
+  in archive: stockfish/src/score.h (1605 bytes)
+  in archive: stockfish/src/tune.h (6712 bytes)
+  in archive: stockfish/README.md (7772 bytes)
+  in archive: stockfish/scripts/check_universal_macos.sh (1767 bytes)
+  in archive: stockfish/scripts/check_universal_arm.sh (1870 bytes)
+  in archive: stockfish/scripts/check_universal_riscv.sh (2078 bytes)
+  in archive: stockfish/scripts/net.sh (2419 bytes)
+  in archive: stockfish/scripts/check_universal.sh (2357 bytes)
+  in archive: stockfish/scripts/get_native_properties.sh (8958 bytes)
+  in archive: stockfish/CONTRIBUTING.md (3766 bytes)
+  in archive: stockfish/stockfish-android-armv7-neon (99697096 bytes)
+  in archive: stockfish/Copying.txt (35149 bytes)
+  in archive: stockfish/CITATION.cff (704 bytes)
+Stockfish for armeabi-v7a: stockfish-android-armv7-neon (95 MB) -> /home/runner/work/Chessvision/Chessvision/app/src/main/jniLibs/armeabi-v7a/libstockfish.so
+
+> Task :app:preBuild
+> Task :app:preReleaseBuild
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:buildKotlinToolingMetadata
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResValues
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libstockfish.so.
+
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseArtProfile
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifestForPackage
+> Task :app:processReleaseResources
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:kspReleaseKotlin
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/overlay/OverlayWindow.kt:133:44 'val Icons.Filled.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/board/Components.kt:85:79 'val Icons.Filled.LastPage: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.LastPage.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/AnalysisScreen.kt:205:120 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/HomeScreen.kt:41:99 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/HomeScreen.kt:87:75 'val Icons.Filled.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/OpeningsScreen.kt:185:84 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/PracticeScreen.kt:216:45 'val Icons.Filled.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Undo.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/PuzzleScreen.kt:211:97 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/TrainingScreen.kt:177:79 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
+> Task :app:minifyReleaseWithR8
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797195757823.json
+
+BUILD SUCCESSFUL in 2m 54s
+51 actionable tasks: 49 executed, 2 up-to-date
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :core:compileTestKotlin UP-TO-DATE
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :core:generatePuzzles
+puzzle 122: crushing r=1370 r4Nk1/1pp3pp/3pbq2/pPn1Np2/2B5/P3P3/5PPP/3QK2R w K - 1 21 [f8e6]
+puzzle 123: crushing r=1607 5r1k/2N3pp/1P1p4/8/5q2/P5PP/1Q1n1P1K/6R1 b - - 0 39 [f4f2, h2h1, f2f3]
+puzzle 124: crushing r=1304 r3r1k1/2pbqpp1/2nb3p/p3B3/4Q3/N4N1P/PPP1BPP1/R4RK1 w - - 1 20 [e2d3]
+puzzle 125: advantage r=1271 r5k1/p4rp1/1p5p/2p2P2/2b2QPP/P3RP2/1P1qN3/R4K2 b - - 1 29 [c4e2]
+puzzle 126: advantage r=1321 r2qk2r/2n1bp2/4p3/P2pP1p1/b1pP1B1p/2P4N/1P1QNnPP/1B2R1RK w kq - 0 26 [h3f2]
+puzzle 127: advantage r=1514 r4rk1/pp3ppp/2np4/2p1p1bq/P3P1bP/BP1P1BP1/2P2R2/R2NQ2K w - - 3 24 [f3g4, h5g4, h4g5]
+puzzle 128: advantage r=1591 5rk1/2rn1pp1/2q1p2p/pR6/Pb1PN3/1P1QP3/5PPP/2BR2K1 b - - 2 25 [c6c1, d1c1, c7c1]
+puzzle 129: crushing r=1240 r3k2r/p2bppbp/3p2p1/qp1Pn3/6N1/5NP1/PP2PPBP/R1BQK2R w KQkq - 1 14 [c1d2]
+puzzle 130: advantage r=1588 rn1q1r2/4k1p1/p2bp2p/2pQ4/4R2P/1P1B4/2P2PP1/2B2RK1 b - - 0 19 [d6h2, g1h2, d8d5]
+puzzle 131: crushing r=1272 8/3B4/6k1/p3Rp2/P5p1/4Kp2/r7/8 b - - 3 68 [a2e2]
+puzzle 132: advantage r=1355 r5k1/7p/P2n2p1/5p2/1P2pPb1/1K2P1P1/N1P4P/1R6 b - - 4 45 [g4e2]
+puzzle 133: advantage r=1501 1r2k2r/1b1pb1p1/p1q1p1np/2P1n3/1R1Q1p2/2N1BN2/1PP1BPPP/5RK1 w k - 0 18 [b4b7, b8b7, f3e5]
+puzzle 134: advantage r=1343 r1bqkb1r/4ppp1/ppnp1n1p/1N6/2PP4/1P2BN2/P4PPP/R2QKB1R b KQkq - 1 9 [a6b5]
+puzzle 135: advantage r=1281 r7/P6k/R7/5p2/4r1pp/4b2P/6P1/1R3B1K w - - 11 66 [b1b7]
+puzzle 136: crushing r=1236 2bq1rk1/r4p1p/p5p1/3pn1P1/PpPP3P/5Nb1/1BP1Q3/R1NK1B1R w - - 0 24 [f3e5]
+puzzle 137: advantage r=1374 r1b2b1r/ppp1k1pp/2n1N2n/1P2qp2/2B1pQ2/N1P5/PB1P2PP/R3K2R w KQ - 5 16 [b5c6]
+puzzle 138: advantage r=1893 r1bqkb1r/ppn2p2/3pp1p1/6B1/3PP2p/1N4Q1/PP3PPP/R3KB1R w KQkq - 0 13 [g5d8, h4g3, d8c7, h8h2, h1g1]
+puzzle 139: crushing r=1324 1n2k3/5pp1/p5p1/1B2p1b1/1P2P3/2r3P1/R4B1P/5K2 b - - 0 36 [a6b5]
+puzzle 140: advantage r=1303 r3kbnr/1p1bqppp/n1p5/pN2Q3/4P3/P1N2P2/1P4PP/R1B1KB1R w KQkq - 2 15 [b5d6]
+puzzle 141: advantage r=1373 r1bqkb1r/p2npppp/1pp2n2/8/3PB3/2N2P2/PPP3PP/1RBQK1NR w Kkq - 1 9 [e4c6]
+puzzle 142: crushing r=1288 8/8/5k2/1p1b1Pp1/2pP4/P4P2/5KP1/2B5 w - - 1 52 [g2g4]
+puzzle 143: crushing r=1364 1N3k2/2p2p2/1bP2np1/pP1p3P/P5p1/2P2P2/B3r3/1K3R2 b - - 0 34 [g4g3]
+puzzle 144: advantage r=1642 r3k1nr/2pp1pp1/1p1bq2p/p2N4/3p2P1/1P3N2/PBP2P1P/R2QK1R1 w Qkq - 0 13 [d1e2, e8c8, c2c4]
+puzzle 145: crushing r=1326 r1bqkbnr/pppp4/2n1p1pp/5p1Q/8/1PN1P2N/P1PP1PPP/R1B1KB1R w KQkq - 0 6 [h5g6]
+puzzle 146: advantage r=1636 r1b1k2r/1p3p2/2pb1Pp1/p1n3Pp/2B5/P1B2P1N/1PP4P/R3K2R w KQkq - 5 23 [e1c1, e8g8, d1d6]
+puzzle 147: crushing r=1352 2kr2r1/ppp4R/6p1/8/1P2B1b1/P5b1/1B2PP2/1R2K3 w - - 0 22 [f2g3]
+puzzle 148: advantage r=1602 r1b1k2r/1pppnpb1/p6p/8/1nP5/2N1P2P/PP1BNP2/2KR1B1R b kq - 0 15 [b4d3, c1c2, d3f2]
+puzzle 149: crushing r=1267 r3kb1r/ppq1pppp/3P1n2/1bp5/Pn6/1Q2PN1P/1P1P1PP1/RNB1K2R b kq - 0 11 [c7a5]
+puzzle 150: advantage r=1270 r3kb1r/2nb1p2/2p3q1/p2p3N/p2Pp2p/Q1P1P2P/NP2BPP1/R1B1K2R w KQ - 1 23 [h5f4]
+puzzle 151: crushing r=1363 r3k3/4bp2/2p3q1/BnPp2r1/QN1Pp2p/4P2b/1P3PP1/R3KBR1 w Q - 3 31 [b4c6]
+puzzle 152: advantage r=1344 r1bq1rk1/ppb1n1pp/5p1n/3p1P2/3PN2P/P2BBQ2/1PP1N1P1/R3K2R w KQ - 1 14 [e4g3]
+puzzle 153: crushing r=1347 1nbk3r/3qp3/r4bpp/3Q1pN1/pR1pP3/P5P1/5PBP/2B2RK1 w - - 0 22 [g5f7]
+puzzle 154: crushing r=1799 1r2k2r/1b1p2bp/6p1/5p2/2P1n2q/P1N3pN/2QPP1BP/1RB1K2R b Kk - 1 14 [g3h2, e1d1, e4f2, h3f2, h4f2]
+puzzle 155: crushing r=1907 3rk2r/p5pp/1pbqP3/1Q6/P2p4/2P5/1P5P/R1B2RK1 w - - 1 29 [b5f5, h8f8, f5f8, d6f8, f1f8]
+total puzzles: 155 in 877s
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797195932767.json
+
+BUILD SUCCESSFUL in 14m 48s
+4 actionable tasks: 1 executed, 3 up-to-date
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:convertLinkedResourcesToProtoRelease UP-TO-DATE
+> Task :app:shrinkReleaseRes UP-TO-DATE
+> Task :app:convertShrunkResourcesToBinaryRelease UP-TO-DATE
+> Task :app:optimizeReleaseResources UP-TO-DATE
+> Task :app:collectReleaseDependencies UP-TO-DATE
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+> Task :app:validateSigningRelease UP-TO-DATE
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797196823122.json
+
+BUILD SUCCESSFUL in 20s
+51 actionable tasks: 4 executed, 47 up-to-date
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/HomeScreen.kt:41:99 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/HomeScreen.kt:87:75 'val Icons.Filled.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/OpeningsScreen.kt:185:84 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/PracticeScreen.kt:216:45 'val Icons.Filled.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Undo.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/PuzzleScreen.kt:211:97 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/Chessvision/Chessvision/app/src/main/java/com/chessvision/ai/ui/screens/TrainingScreen.kt:177:79 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797196843551.json
+
+BUILD SUCCESSFUL in 2m 19s
+41 actionable tasks: 34 executed, 4 from cache, 3 up-to-date
