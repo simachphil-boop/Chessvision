@@ -3,33 +3,76 @@ package com.chessvision.core.engine
 import com.chessvision.core.chess.Move
 import com.chessvision.core.chess.Pieces
 import com.chessvision.core.chess.Position
+import com.chessvision.core.chess.San
 
 data class BrilliantCandidate(val move: Move, val line: PvLine, val sacrificeCentipawns: Int)
 
 /** Finds a sound material offer in a completed set of root evaluations. */
 object Brilliant {
+    data class Plan(val line: PvLine, val preparationPlies: Int, val sacrificeSan: String)
+
+    /** Follow the opponent's engine reply, then reassess all moves for the original side. */
+    suspend fun plan(
+        position: Position,
+        lines: List<PvLine>,
+        evaluate: suspend (Position) -> List<PvLine>,
+    ): Plan? {
+        val choices = soundLines(position, lines)
+        findOffer(position, choices)?.let {
+            return Plan(it.line, 0, San.toSan(position, it.move))
+        }
+        for (plies in listOf(2, 4, 6)) {
+            branch@ for (root in choices.take(if (plies == 2) 3 else 1)) {
+                if (root.pv.size < plies) continue
+                val prefix = root.pv.take(plies)
+                var future = position
+                for (uci in prefix) {
+                    val move = Move.fromUci(uci) ?: continue@branch
+                    if (!future.isLegal(move)) continue@branch
+                    future = future.playUnchecked(move)
+                }
+                if (future.halfmoveClock >= 100 ||
+                    future.isInsufficientMaterial() || future.legalMoves().size < 2) continue
+                val offer = find(future, evaluate(future)) ?: continue
+                val continuation = root.copy(pv = prefix + offer.line.pv)
+                return Plan(continuation, plies, San.toSan(future, offer.move))
+            }
+        }
+        return null
+    }
+
     fun find(position: Position, lines: List<PvLine>): BrilliantCandidate? {
+        return findOffer(position, soundLines(position, lines))
+    }
+
+    private fun soundLines(position: Position, lines: List<PvLine>): List<PvLine> {
         val legal = position.legalMoves().associateBy(Move::uci)
         val byMove = lines.associateBy { it.pv.firstOrNull() }
-        if (legal.size < 2 || lines.size != legal.size || byMove.keys != legal.keys) return null
+        if (legal.isEmpty() || lines.size != legal.size || byMove.keys != legal.keys) return emptyList()
         if (lines.any { it.bound != null || (it.score.cp == null && it.score.mate == null) } ||
             lines.map { it.depth }.distinct().size != 1
-        ) return null
+        ) return emptyList()
 
         fun moverScore(line: PvLine): Score =
             if (position.whiteToMove) line.score else line.score.negate()
 
         val best = lines.maxOf { moverScore(it).sortKey() }
         val allowedLoss = if (best > 90_000) 1 else 40
+        return lines.sortedByDescending { moverScore(it).sortKey() }.filter {
+            val score = moverScore(it).sortKey()
+            score >= -50 && best - score <= allowedLoss
+        }
+    }
+
+    private fun findOffer(position: Position, choices: List<PvLine>): BrilliantCandidate? {
+        if (choices.isEmpty() || position.legalMoves().size < 2) return null
         val initialBalance = balance(position)
         val opponentBefore = Position(
             position.board(), !position.whiteToMove, position.castling, -1,
             position.halfmoveClock, position.fullmoveNumber,
         )
-        return lines.sortedByDescending { moverScore(it).sortKey() }.firstNotNullOfOrNull { line ->
-            val score = moverScore(line).sortKey()
-            if (score < -50 || best - score > allowedLoss) return@firstNotNullOfOrNull null
-            val move = legal.getValue(line.pv.first())
+        return choices.firstNotNullOfOrNull { line ->
+            val move = requireNotNull(Move.fromUci(line.pv.first()))
             val after = position.playUnchecked(move)
             val rootGain = (balance(after) - initialBalance) * position.sideSign
             val offered = after.legalMoves().asSequence()

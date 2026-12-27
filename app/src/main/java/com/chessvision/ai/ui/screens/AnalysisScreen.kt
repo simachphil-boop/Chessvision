@@ -36,7 +36,7 @@ data class AnalysisUi(
     val ply: Int = 0,
     val flipped: Boolean = false,
     val engineOn: Boolean = true,
-    val findSacrifice: Boolean = false,
+    val findSacrifice: Boolean = true,
     val preview: UiLine? = null,
     val previewStep: Int = 0,
     val version: Int = 0,
@@ -158,7 +158,7 @@ fun AnalysisScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
     val overlay = com.chessvision.ai.overlay.rememberOverlayLauncher()
 
     val showAnalysisForBase = ui.engineOn && an.fen == Fen.toFen(ui.basePosition)
-    val highlighted = if (ui.findSacrifice) listOfNotNull(an.sacrifice) else an.lines
+    val highlighted = if (ui.findSacrifice) listOfNotNull(an.sacrifice ?: an.best) else an.lines
     val arrows = remember(an, ui.version, settings.showArrows) {
         if (!settings.showArrows || !showAnalysisForBase || ui.preview != null) emptyList()
         else highlighted.mapNotNull { l ->
@@ -217,16 +217,16 @@ fun AnalysisScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
             if (term != TerminationReason.NONE) InfoBanner("Партия окончена: ${term.ru} (${ui.game.result().pgn})", CV.Warn, Icons.Filled.Flag)
             Panel {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Поиск бриллиантовых ходов", Modifier.weight(1f), color = CV.Text)
+                    Text("Поиск и подготовка жертв", Modifier.weight(1f), color = CV.Text)
                     Switch(ui.findSacrifice, onCheckedChange = { vm.toggleSacrifice() })
                 }
                 if (ui.findSacrifice && showAnalysisForBase) {
                     val candidate = an.sacrifice
                     val message = when {
-                        an.running -> "Проверяю все ходы на глубине ${an.targetDepth}…"
+                        an.running -> "Ищу жертвы и подготовительные ходы…"
                         an.checkedMoves == 0 -> null
-                        candidate == null -> "Проверено ходов: ${an.checkedMoves}. Сильной жертвы не найдено."
-                        else -> "Проверено ходов: ${an.checkedMoves}. Возможная жертва · оценка ChessVision"
+                        candidate == null -> "Проверено ходов: ${an.checkedMoves}. Жертва не найдена. Подсвечен лучший ход."
+                        else -> "Проверено ходов: ${an.checkedMoves}. ${an.planDescription}"
                     }
                     if (message != null) Text(message, color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
                     if (candidate != null) EngineLineRow(candidate) { vm.preview(candidate) }

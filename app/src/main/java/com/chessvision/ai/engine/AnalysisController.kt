@@ -30,6 +30,7 @@ data class AnalysisState(
     val engineName: String? = null,
     val checkedMoves: Int = 0,
     val sacrifice: UiLine? = null,
+    val planDescription: String? = null,
 ) {
     val best: UiLine? get() = lines.firstOrNull()
 }
@@ -82,7 +83,13 @@ class AnalysisController(
                         r.lines.all { it.depth == depth && it.bound == null }) {
                         "Неполный расчёт. Повторите поиск жертвы."
                     }
-                    Brilliant.find(position, r.lines)
+                    Brilliant.plan(position, r.lines) { future ->
+                        ensureActive()
+                        e.search(
+                            Fen.toFen(future), limit = SearchLimit(depth = minOf(depth, 9)),
+                            multiPv = future.legalMoves().size,
+                        ).lines
+                    }
                 } else null
                 ensureActive()
                 _state.value = AnalysisState(
@@ -90,6 +97,13 @@ class AnalysisController(
                     toUi(position, r.lines.take(multi)), _state.value.nps, null, e.engineName,
                     checkedMoves = if (findSacrifice) count else 0,
                     sacrifice = candidate?.let { toUi(position, listOf(it.line)).single() },
+                    planDescription = candidate?.let {
+                        if (it.preparationPlies == 0) "Возможная жертва сейчас: ${it.sacrificeSan}"
+                        else {
+                            val setup = San.pvToSan(position, it.line.pv, it.preparationPlies)
+                            "Если партия продолжится ${setup}, возможна жертва ${it.sacrificeSan}"
+                        }
+                    },
                 )
             } catch (c: CancellationException) {
                 throw c
