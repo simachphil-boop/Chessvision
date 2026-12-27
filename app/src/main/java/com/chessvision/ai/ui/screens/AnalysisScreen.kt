@@ -36,6 +36,7 @@ data class AnalysisUi(
     val ply: Int = 0,
     val flipped: Boolean = false,
     val engineOn: Boolean = true,
+    val findSacrifice: Boolean = false,
     val preview: UiLine? = null,
     val previewStep: Int = 0,
     val version: Int = 0,
@@ -78,7 +79,7 @@ class AnalysisViewModel(private val g: AppGraph) : ViewModel() {
 
     fun reanalyze() {
         val u = _ui.value
-        if (u.engineOn) analysis.analyze(u.basePosition) else analysis.stop()
+        if (u.engineOn) analysis.analyze(u.basePosition, findSacrifice = u.findSacrifice) else analysis.stop()
     }
 
     fun move(m: Move) {
@@ -92,6 +93,9 @@ class AnalysisViewModel(private val g: AppGraph) : ViewModel() {
 
     fun goTo(ply: Int) = set({ it.copy(ply = ply.coerceIn(0, it.game.size), preview = null, previewStep = 0) })
     fun flip() = set({ it.copy(flipped = !it.flipped) }, analyze = false)
+    fun toggleSacrifice() = set({
+        it.copy(findSacrifice = !it.findSacrifice, engineOn = true, preview = null, previewStep = 0)
+    })
     fun toggleEngine() { set({ it.copy(engineOn = !it.engineOn) }) }
 
     fun preview(line: UiLine) = set({ it.copy(preview = line, previewStep = 1) }, analyze = false)
@@ -107,7 +111,7 @@ class AnalysisViewModel(private val g: AppGraph) : ViewModel() {
         set({ it.copy(game = game, ply = game.size, preview = null, previewStep = 0) })
     }
 
-    fun setPosition(p: Position) = set({ AnalysisUi(game = Game(Fen.toFen(p)), flipped = it.flipped, engineOn = it.engineOn) })
+    fun setPosition(p: Position) = set({ AnalysisUi(game = Game(Fen.toFen(p)), flipped = it.flipped, engineOn = it.engineOn, findSacrifice = it.findSacrifice) })
 
     fun loadText(text: String): String? {
         val t = text.trim()
@@ -115,7 +119,7 @@ class AnalysisViewModel(private val g: AppGraph) : ViewModel() {
         return try {
             if (t.contains("[") || Regex("^\\s*1\\.").containsMatchIn(t) || !t.contains('/')) {
                 val game = Pgn.parse(Pgn.splitGames(t).firstOrNull() ?: t)
-                set({ AnalysisUi(game = game, ply = game.size, flipped = it.flipped, engineOn = it.engineOn) })
+                set({ AnalysisUi(game = game, ply = game.size, flipped = it.flipped, engineOn = it.engineOn, findSacrifice = it.findSacrifice) })
             } else {
                 val p = Fen.parse(t)
                 val issues = PositionValidator.validate(p.board(), p.whiteToMove).filter { it.fatal }
@@ -154,15 +158,16 @@ fun AnalysisScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
     val overlay = com.chessvision.ai.overlay.rememberOverlayLauncher()
 
     val showAnalysisForBase = ui.engineOn && an.fen == Fen.toFen(ui.basePosition)
+    val highlighted = if (ui.findSacrifice) listOfNotNull(an.sacrifice) else an.lines
     val arrows = remember(an, ui.version, settings.showArrows) {
         if (!settings.showArrows || !showAnalysisForBase || ui.preview != null) emptyList()
-        else an.lines.mapNotNull { l ->
+        else highlighted.mapNotNull { l ->
             val m = l.pvUci.firstOrNull()?.let { Move.fromUci(it) } ?: return@mapNotNull null
-            BoardArrow(m.from, m.to, CV.LineColors.getOrElse(l.multipv - 1) { CV.TextDim }, if (l.multipv == 1) 0.2f else 0.12f)
+            BoardArrow(m.from, m.to, if (ui.findSacrifice) CV.Accent else CV.LineColors.getOrElse(l.multipv - 1) { CV.TextDim }, if (l.multipv == 1) 0.2f else 0.12f)
         }.reversed()
     }
     val marks = remember(an, ui.version) {
-        val b = an.best?.pvUci?.firstOrNull()?.let { Move.fromUci(it) }
+        val b = highlighted.firstOrNull()?.pvUci?.firstOrNull()?.let { Move.fromUci(it) }
         if (b == null || !showAnalysisForBase || ui.preview != null) emptyMap() else mapOf(b.from to CV.Accent.copy(alpha = 0.25f), b.to to CV.Accent.copy(alpha = 0.35f))
     }
 
@@ -210,6 +215,23 @@ fun AnalysisScreen(g: AppGraph, onBack: () -> Unit, onReview: (Long) -> Unit) {
             MoveStrip(ui.game.sans, start.fullmoveNumber, start.whiteToMove, ui.ply, { vm.goTo(it) })
             val term = if (ui.ply == ui.game.size) ui.game.termination() else TerminationReason.NONE
             if (term != TerminationReason.NONE) InfoBanner("Партия окончена: ${term.ru} (${ui.game.result().pgn})", CV.Warn, Icons.Filled.Flag)
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Поиск бриллиантовых ходов", Modifier.weight(1f), color = CV.Text)
+                    Switch(ui.findSacrifice, onCheckedChange = { vm.toggleSacrifice() })
+                }
+                if (ui.findSacrifice && showAnalysisForBase) {
+                    val candidate = an.sacrifice
+                    val message = when {
+                        an.running -> "Проверяю все ходы на глубине ${an.targetDepth}…"
+                        an.checkedMoves == 0 -> null
+                        candidate == null -> "Проверено ходов: ${an.checkedMoves}. Сильной жертвы не найдено."
+                        else -> "Проверено ходов: ${an.checkedMoves}. Возможная жертва · оценка ChessVision"
+                    }
+                    if (message != null) Text(message, color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
+                    if (candidate != null) EngineLineRow(candidate) { vm.preview(candidate) }
+                }
+            }
             EnginePanel(if (showAnalysisForBase || !ui.engineOn) an else an.copy(lines = emptyList(), running = true), ui.engineOn, { vm.toggleEngine() }, { vm.preview(it) })
             Text(
                 "Ход ${if (ui.basePosition.whiteToMove) "белых" else "чёрных"} · FEN: ${Fen.toFen(ui.basePosition)}",

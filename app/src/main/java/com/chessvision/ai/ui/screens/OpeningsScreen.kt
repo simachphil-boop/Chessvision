@@ -39,11 +39,13 @@ class OpeningsViewModel : ViewModel() {
     var catalog by mutableStateOf<List<Opening>?>(null)
     var selected by mutableStateOf<Opening?>(null)
     var session by mutableStateOf<OpeningSession?>(null)
+    var family by mutableStateOf<Opening?>(null)
+    var continuations: Map<String, String> = emptyMap()
 
     fun start(opening: Opening, white: Boolean, unreal: Boolean) {
-        val drill = OpeningSession(opening.game(), white)
+        val drill = OpeningSession(opening.game(continuations[opening.uci]), white)
         selected = opening
-        session = if (unreal) drill.explore() else drill
+        session = if (unreal) drill.explore(opening.plies) else drill
     }
 }
 
@@ -58,6 +60,8 @@ fun OpeningsScreen(g: AppGraph, onBack: () -> Unit) {
     val session = vm.session
     val close = { vm.session = null }
     BackHandler(session != null, close)
+    val family = vm.family
+    BackHandler(session == null && family != null) { vm.family = null }
     if (session != null) {
         ScreenScaffold(if (session.unreal) "Unreal" else "Тренировка дебюта", close, actions = {
             IconButton(onClick = { vm.start(vm.selected!!, session.white, session.unreal) }) {
@@ -69,24 +73,47 @@ fun OpeningsScreen(g: AppGraph, onBack: () -> Unit) {
         return
     }
 
+    if (family != null) {
+        ScreenScaffold("Варианты дебюта", { vm.family = null }) {
+            val choices = remember(family, vm.catalog) { listOf(family) + family.variants(vm.catalog.orEmpty()) }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                items(choices, key = { it.uci }) { opening ->
+                    OpeningCard(opening, vm.continuations[opening.uci].takeUnless { unreal }) { vm.start(opening, white, unreal) }
+                }
+            }
+        }
+        return
+    }
+
     ScreenScaffold("Дебюты и гамбиты", onBack) {
         val catalog = vm.catalog
         if (catalog == null) {
             LaunchedEffect(Unit) {
-                vm.catalog = withContext(Dispatchers.IO) {
-                    g.app.assets.open("openings.tsv").bufferedReader().useLines { rows ->
+                val (openings, continuations) = withContext(Dispatchers.IO) {
+                    val openings = g.app.assets.open("openings.tsv").bufferedReader().useLines { rows ->
                         rows.map(Opening::parse)
                             .sortedWith(compareBy<Opening> { it.uci !in featuredLines }.thenBy { it.uci.length })
                             .toList()
                     }
+                    val continuations = g.app.assets.open("opening-practice.tsv").bufferedReader().useLines { rows ->
+                        rows.associate { row ->
+                            val (opening, continuation) = row.split('\t')
+                            opening to continuation
+                        }
+                    }
+                    openings to continuations
                 }
+                vm.continuations = continuations
+                vm.catalog = openings
             }
             LinearProgressIndicator(Modifier.fillMaxWidth())
             return@ScreenScaffold
         }
-        val matches = remember(catalog, query, gambits, white, unreal) {
-            Opening.filter(catalog, query, gambits).filter { white || unreal || ' ' in it.uci }
-        }
+        val matches = remember(catalog, query, gambits) { Opening.filter(catalog, query, gambits) }
         Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
             OutlinedTextField(query, { query = it; list.requestScrollToItem(0) },
                 Modifier.fillMaxWidth(), singleLine = true,
@@ -114,16 +141,30 @@ fun OpeningsScreen(g: AppGraph, onBack: () -> Unit) {
             if (matches.isEmpty()) InfoBanner("Попробуй другое название или ходы, например e4 c5.")
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(matches, key = { it.uci }) { opening ->
-                    Panel(Modifier.fillMaxWidth().clickable { vm.start(opening, white, unreal) }) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(opening.eco, if (opening.gambit) CV.Warn else CV.Accent)
-                            Text(opening.name, color = CV.Text, style = MaterialTheme.typography.titleSmall)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(opening.pgn, color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
+                    val hasVariants = remember(opening, catalog) { opening.variants(catalog).isNotEmpty() }
+                    val practice = vm.continuations[opening.uci].takeUnless { hasVariants || unreal }
+                    OpeningCard(opening, practice) {
+                        if (!hasVariants) vm.start(opening, white, unreal)
+                        else vm.family = opening
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OpeningCard(opening: Opening, continuation: String? = null, onClick: () -> Unit) {
+    Panel(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(opening.eco, if (opening.gambit) CV.Warn else CV.Accent)
+            Text(opening.name, color = CV.Text, style = MaterialTheme.typography.titleSmall)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(opening.pgn, color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
+        if (continuation != null) {
+            val practice = remember(opening, continuation) { opening.game(continuation).movetext() }
+            Text("Тренировка · $practice", color = CV.TextDim, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -182,7 +223,7 @@ private fun OpeningBoard(g: AppGraph, opening: Opening, s: OpeningSession, updat
             val end = s.history.size
             NavBar(s.ply > 0, s.ply < end, { update(s.seek(0)) }, { update(s.seek(s.ply - 1)) },
                 { update(s.seek(s.ply + 1)) }, { update(s.seek(end)) }) {
-                IconButton(onClick = { update(s.explore()) }) { Icon(Icons.Default.MenuBook, "К позиции дебюта", tint = CV.Accent) }
+                IconButton(onClick = { update(s.explore(opening.plies)) }) { Icon(Icons.Default.MenuBook, "К позиции дебюта", tint = CV.Accent) }
             }
             if (!ended && s.playerTurn) {
                 val results = lines

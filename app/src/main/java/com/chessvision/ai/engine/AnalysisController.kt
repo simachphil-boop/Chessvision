@@ -28,6 +28,8 @@ data class AnalysisState(
     val nps: Long = 0,
     val error: String? = null,
     val engineName: String? = null,
+    val checkedMoves: Int = 0,
+    val sacrifice: UiLine? = null,
 ) {
     val best: UiLine? get() = lines.firstOrNull()
 }
@@ -45,13 +47,14 @@ class AnalysisController(
     val state: StateFlow<AnalysisState> = _state.asStateFlow()
     private var job: Job? = null
 
-    fun analyze(position: Position, depthOverride: Int? = null, multiPvOverride: Int? = null) {
+    fun analyze(position: Position, depthOverride: Int? = null, multiPvOverride: Int? = null, findSacrifice: Boolean = false) {
         job?.cancel()
         val fen = Fen.toFen(position)
         val s = settings.value
-        val depth = depthOverride ?: s.analysisDepth
+        val legal = position.legalMoves()
+        val depth = if (findSacrifice) s.analysisDepth.coerceAtMost(12) else depthOverride ?: s.analysisDepth
         val multi = (multiPvOverride ?: s.multiPv).coerceIn(1, 5)
-        if (position.legalMoves().isEmpty()) {
+        if (legal.isEmpty()) {
             val score = if (position.inCheck()) Score(cp = if (position.whiteToMove) -Score.MATED else Score.MATED) else Score(cp = 0)
             _state.value = AnalysisState(fen = fen, running = false, lines = listOf(UiLine(1, score, 0, emptyList(),
                 if (position.inCheck()) "Мат" else "Пат")))
@@ -64,19 +67,34 @@ class AnalysisController(
             try {
                 val e = engines.get()
                 var lastEmit = 0L
-                val strength = EngineStrength(skill = s.analysisSkill)
-                val r = e.search(fen, limit = SearchLimit(depth = depth), multiPv = multi, strength = strength) { snap ->
+                val strength = if (findSacrifice) EngineStrength() else EngineStrength(skill = s.analysisSkill)
+                val count = if (findSacrifice) legal.size else multi
+                val r = e.search(fen, limit = SearchLimit(depth = depth), multiPv = count, strength = strength) { snap ->
                     val now = System.currentTimeMillis()
-                    if (now - lastEmit > 140) {
+                    if (isActive && now - lastEmit > 140) {
                         lastEmit = now
-                        _state.value = AnalysisState(fen, true, snap.depth, depth, toUi(position, snap.lines), snap.nps, null, e.engineName)
+                        _state.value = AnalysisState(fen, true, snap.depth, depth, if (findSacrifice) emptyList() else toUi(position, snap.lines), snap.nps, null, e.engineName)
                     }
                 }
-                _state.value = AnalysisState(fen, false, r.lines.maxOfOrNull { it.depth } ?: depth, depth, toUi(position, r.lines),
-                    _state.value.nps, null, e.engineName)
+                val candidate = if (findSacrifice) withContext(Dispatchers.Default) {
+                    val roots = r.lines.map { it.pv.firstOrNull() }.toSet()
+                    check(roots == legal.map { it.uci() }.toSet() && r.lines.size == count &&
+                        r.lines.all { it.depth == depth && it.bound == null }) {
+                        "Неполный расчёт. Повторите поиск жертвы."
+                    }
+                    Brilliant.find(position, r.lines)
+                } else null
+                ensureActive()
+                _state.value = AnalysisState(
+                    fen, false, r.lines.maxOfOrNull { it.depth } ?: depth, depth,
+                    toUi(position, r.lines.take(multi)), _state.value.nps, null, e.engineName,
+                    checkedMoves = if (findSacrifice) count else 0,
+                    sacrifice = candidate?.let { toUi(position, listOf(it.line)).single() },
+                )
             } catch (c: CancellationException) {
                 throw c
             } catch (ex: Exception) {
+                ensureActive()
                 _state.value = AnalysisState(fen, false, error = ex.message ?: "Ошибка движка")
             }
         }

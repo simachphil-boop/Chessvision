@@ -5,6 +5,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 In a Python virtual environment:
     python -m pip install chess==1.11.2
     python scripts/import-openings.py
+    python scripts/extend-openings.py /path/to/stockfish
 """
 from pathlib import Path
 from subprocess import check_output, run

@@ -37,6 +37,14 @@ object EngineTests {
             T.check("pv legal ${l.multipv}", ok) { l.pv.joinToString(" ") }
         }
 
+        // Smothered mate: offer the queen, then finish with the knight.
+        val sacrificeFen = "5r1k/6pp/4Q2N/8/8/8/8/K7 w - - 0 1"
+        val sacrificePosition = Fen.parse(sacrificeFen)
+        val allMoves = sacrificePosition.legalMoves()
+        val full = e.search(sacrificeFen, limit = SearchLimit(depth = 9), multiPv = allMoves.size)
+        T.eq("full root coverage", allMoves.map { it.uci() }.toSet(), full.lines.map { it.pv.first() }.toSet())
+        T.eq("queen sacrifice for mate", "e6g8", Brilliant.find(sacrificePosition, full.lines)?.move?.uci())
+
         // Moves after FEN
         val r4 = e.search(Position.START_FEN, listOf("e2e4", "e7e5"), SearchLimit(depth = 8))
         T.check("moves list", r4.bestMove != null && Position.start().play(Move.fromUci("e2e4")!!).play(Move.fromUci("e7e5")!!).isLegal(Move.fromUci(r4.bestMove!!)!!))

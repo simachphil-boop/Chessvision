@@ -12,12 +12,20 @@ private fun normalizeSearch(text: String): String =
         .replace('-', ' ').replace(spaces, " ").trim()
 
 class Opening(val eco: String, val name: String, val uci: String, val pgn: String) {
+    val plies = uci.count { it == ' ' } + 1
     val gambit = name.contains("gambit", ignoreCase = true)
     private val searchable = normalizeSearch("$eco $name ${openingAliases(name)} $pgn $uci")
 
-    fun game() = Game().apply {
+    fun game(continuation: String? = null) = Game().apply {
         for (move in uci.split(' ')) require(playUci(move)) { "$name: $move" }
+        if (continuation != null) {
+            for (move in continuation.split(' ')) require(playUci(move)) { "$name: $move" }
+        }
     }
+
+    /** The space guards the boundary between the last UCI move and the next one. */
+    fun variants(catalog: List<Opening>): List<Opening> =
+        catalog.filter { it.uci.startsWith("$uci ") }
 
     companion object {
         fun parse(row: String): Opening {
